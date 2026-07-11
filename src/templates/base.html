@@ -1,0 +1,214 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}{% endblock title %} - 优特编程 Blog</title>
+    <meta name="keywords" content="{% block keywords %}{% endblock keywords %}" />
+    <meta name="description" content="{% block description %}{% endblock description %}" />
+    <script src="https://kit.fontawesome.com/57a3b3733a.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}" />
+
+    <!-- prettier-ignore -->
+    {% block header %}
+    <!-- prettier-ignore -->
+    {% endblock header %}
+  </head>
+  <body class="bg-gray-200">
+    <!-- Header -->
+    <header class="bg-gray-100 border-b-gray-200">
+      <nav class="container mx-auto">
+        <!-- PC Menu -->
+        <div class="flex justify-between mx-4 md:mx-0">
+          <div class="flex justify-between items-center">
+            <a class="mr-4 py-3" href="/">
+              <img
+                class="w-10"
+                src="{% static 'img/logo.svg'%}"
+                alt="Blog
+                "
+              />
+            </a>
+            <span>优特编程</span>
+          </div>
+          <div class="hidden md:flex items-center space-x-5">
+            <a class="py-5 px-3 text-blog-dark" href="/">
+              <i class="fa fa-home text-primary"></i>
+              首 页
+            </a>
+            <a class="py-5 px-3 text-blog-dark" href="{% url 'posts' %}">
+              <i class="fa fa-newspaper text-primary"></i>
+              博文日志
+            </a>
+            <a class="py-5 px-3 text-blog-dark" href="{% url 'about' %}">
+              <i class="fa fa-laptop-code text-primary"></i>
+              关于我
+            </a>
+          </div>
+          <!-- 输入框的name="q"属性与Django视图中的参数名q匹配 -->
+          <div class="hidden md:flex items-center space-x-4">
+            <!-- action 指向逻辑所匹配的地址 -->
+            <form action="{% url 'search_posts' %}">
+              <div class="relative text-blog-dark">
+                <input
+                  class="bg-white h-10 px-5 pr-10 rounded-full text-sm focus:outline-none"
+                  type="search"
+                  name="q"
+                  id="q"
+                  value="{{request.GET.q}}"
+                  autocomplete="false"
+                  placeholder="搜索"
+                />
+                <button class="absolute right-0 top-0 mt-3 mr-4" type="submit">
+                  <img class="w-4 h-4" src="{% static 'img/search.svg' %}" alt="Search" />
+                </button>
+              </div>
+            </form>
+            <div>
+              <a
+                href="/admin/core/post/add/"
+                class="bg-primary text-white text-sm py-2 px-4 rounded-full hover:bg-secondary"
+              >
+                <i class="fa fa-keyboard mr-3"></i>
+                写文章
+              </a>
+            </div>
+          </div>
+          <!-- Mobile Menu Button -->
+          <div class="md:hidden flex items-center">
+            <button class="mobile-menu-button">
+              <i class="fa fa-bars text-2xl"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div class="mobile-menu hidden md:hidden">
+          <a class="block py-2 px-4 text-sm hover:bg-blog-dark hover:text-white" href="/">首页</a>
+          <a class="block py-2 px-4 text-sm hover:bg-blog-dark hover:text-white" href="{% url 'posts' %}">博文日志</a>
+          <a class="block py-2 px-4 text-sm hover:bg-blog-dark hover:text-white" href="{% url 'about' %}">关于我</a>
+        </div>
+      </nav>
+    </header>
+
+    <!-- prettier-ignore -->
+    {% block breadcrumb %}
+
+    <!-- Breadcrumbs -->
+    <nav class="py-3 px-5 text-blog-dark bg-gray-50">
+      <div class="container px-2">
+        <ol class="inline-flex items-center space-x-1 md:space-x-3 text-sm">
+          <li>
+            <a href="#">
+              <i class="fa fa-home"></i>
+              首 页
+            </a>
+          </li>
+          <li>
+            <a href="#">
+              <i class="fa fa-chevron-right mr-2"></i>
+              博文日志
+            </a>
+          </li>
+          <li>
+            <i class="fa fa-chevron-right mr-2"></i>
+            <span class="text-gray-300">列 表</span>
+          </li>
+        </ol>
+      </div>
+    </nav>
+
+    <!-- prettier-ignore -->
+    {% endblock breadcrumb %}
+
+    <!-- prettier-ignore -->
+    {% block content %}
+    <!-- prettier-ignore -->
+    {% endblock content %}
+
+    <!-- Footer -->
+    <footer class="bg-blog-dark">
+      <div class="container hidden md:block">
+        <div class="flex justify-between space-x-4 pt-10 pb-5 font-light text-gray-300">
+          <div class="w-1/4">
+            <div class="flex items-center space-x-4">
+              <a href="/">
+                <img class="w-10" src="{% static 'img/logo.svg' %}" alt="Blog" />
+              </a>
+              <span>优特编程</span>
+            </div>
+            <p class="mt-4">{{BIO|safe}}</p>
+          </div>
+          <!-- Latest posts -->
+          <div class="w-1/4">
+            <h4 class="font-bold mb-3">最新文章</h4>
+            <ul class="space-y-1">
+              {% for item in LATEST_POSTS%}
+              <li>
+                <i class="fa fa-chevron-right mr-2"></i>
+                <a href="{{item.get_absolute_url}}">{{item.title}}</a>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          <!-- Chosen posts -->
+          <div class="w-1/4">
+            <h4 class="font-bold mb-3">推荐阅读</h4>
+            <ul class="space-y-1">
+              {% for item in CHOSE_POSTS%}
+              <li>
+                <i class="fa fa-chevron-right mr-2"></i>
+                <a href="{{item.get_absolute_url}}">{{item.title}}</a>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          <!-- 快速链接 -->
+          <div class="w-1/4">
+            <h4 class="font-bold mb-3">快速链接</h4>
+            <ul class="space-y-1">
+              <li>
+                <a href="#">
+                  <i class="fa fa-chevron-right mr-2"></i>
+                  首 页
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <i class="fa fa-chevron-right mr-2"></i>
+                  博文日志
+                </a>
+              </li>
+              <li>
+                <a href="#">
+                  <i class="fa fa-chevron-right mr-2"></i>
+                  关于我
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Copyright -->
+      <div class="py-3 bg-black text-center text-sm text-white">
+        <p>Copyright &copy; 2022 优特编程 版权所有</p>
+      </div>
+    </footer>
+
+    <!-- prettier-ignore -->
+    {% block scripts %}
+    <!-- prettier-ignore -->
+    {% endblock scripts %}
+  </body>
+  <script>
+    // 切换显示移动端菜单导航
+    const btnBurger = document.querySelector("button.mobile-menu-button");
+    const menuMobile = document.querySelector(".mobile-menu");
+
+    btnBurger.addEventListener("click", () => {
+      menuMobile.classList.toggle("hidden");
+    });
+  </script>
+</html>

@@ -38,6 +38,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'core',
+
+    'django_summernote',
+    'taggit',   # 新增标签应用
 ]
 
 MIDDLEWARE = [
@@ -63,6 +66,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.post_processor',       # 注册自定义处理器
+                'core.context_processors.weather_processor',   # 注册天气处理器
             ],
         },
     },
@@ -116,13 +121,21 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.0/howto/static-files/
 
-STATIC_URL = 'static/'
 
-STATICFILES_DIRS = [
-  BASE_DIR / "static"
-]
+STATIC_URL = 'static/'
+STATICFILES_DIRS = [ BASE_DIR / "static" ]
+
+
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media/"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# 心知天气 API
+WEATHER_API_URL = "https://api.seniverse.com/v3/weather/now.json"
+WEATHER_API_KEY = "YOUR_API_KEY"   # 心知天气 API 的认证密钥（私钥）
+WEATHER_CITY = "nanjing"

@@ -1,0 +1,183 @@
+<!-- prettier-ignore -->
+{% extends 'base.html' %}
+
+<!-- prettier-ignore -->
+{% load static %}
+
+<!-- prettier-ignore -->
+{% load core_extras %}
+<!-- 加载自定义模板标签 -->
+
+<!-- prettier-ignore -->
+{% block breadcrumb %}
+<!-- Breadcrumbs -->
+<nav class="py-3 px-5 text-blog-dark bg-gray-50">
+  <div class="container px-2">
+    <ol class="inline-flex items-center space-x-1 md:space-x-3 text-sm">
+      <li>
+        <a href="/">
+          <i class="fa fa-home"></i>
+          首 页
+        </a>
+      </li>
+      <li>
+        <i class="fa fa-chevron-right mr-2"></i>
+        <span class="text-gray-300">搜 索</span>
+      </li>
+    </ol>
+  </div>
+</nav>
+<!-- prettier-ignore -->
+{% endblock breadcrumb %}
+
+<!-- prettier-ignore -->
+{% block content %}
+
+<!-- Main Content -->
+<main class="container my-4 flex flex-col md:flex-row items-start">
+  <div class="w-full bg-white p-2 md:w-3/4 md:mr-4">
+    {% for item in items %}
+    <!-- Article Item -->
+    <div class="flex flex-col md:flex-row justify-between items-center mb-2">
+      <div class="w-full md:w-1/4 md:mr-4 relative">
+        <img
+          class="object-cover w-full md:w-60"
+          src="{% if item.img %}{{ item.img.url }}{% else %}https://picsum.photos/id/110/240/160{% endif %}"
+          alt="{{item.title}}"
+        />
+        <span class="absolute bg-primary text-white text-sm px-2 top-2 right-2">{{item.category.name}}</span>
+      </div>
+      <!-- Title & Summary -->
+      <div class="md:w-3/4 mt-2">
+        <!-- <h3 class="text-lg"><a href="{% url 'details' item.id %}">{{item.title}}</a></h3> -->
+        <h3 class="text-lg"><a href="{% url 'details' item.slug %}">{{item.title|highlight:request.GET.q|safe}}</a></h3>
+        <p class="text-sm mt-1">
+          <i class="fa fa-clock"></i>
+          {{item.created}}
+        </p>
+        <p class="my-1">{{item.summary|safe}}</p>
+        <div class="text-sm flex justify-between">
+          <div class="flex items-center justify-between space-x-4">
+            <img
+              class="w-7 rounded-full"
+              src="{{item.author.profile.avatar.url}}"
+              alt="{{item.author.profile.fullname}}"
+            />
+            <span>{{item.author.profile.fullname}}</span>
+          </div>
+          <div class="flex space-x-4">
+            <span>
+              <i class="fa fa-comment"></i>
+              <!-- 229 -->
+              {{item.comments.all|length}}
+            </span>
+            <span>
+              <i class="fa fa-eye"></i>
+              {{item.views}}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- 分页按钮 -->
+    <div class="container flex justify-center mx-auto py-4">
+      <ul class="flex">
+        {% if items.has_previous %}
+        <!-- <li><a href="?page={{items.previous_page_number}}" class="align-middle mx-4 h-10 py-3 px-5 text-blog-dark bg-white border border-blog-dark">前页</a></li> -->
+        <li>
+          <a
+            href="{% url 'search_posts' %}?page={{items.previous_page_number}}&q={{request.GET.q}}"
+            class="align-middle mx-4 h-10 py-3 px-5 text-blog-dark bg-white border border-blog-dark"
+          >
+            前页
+          </a>
+        </li>
+        {% endif %} {% if items.has_next %}
+        <!-- <li><a href="?page={{items.next_page_number}}" class="align-middle mx-4 h-10 py-3 px-5 text-blog-dark bg-white border border-blog-dark">后页</a></li> -->
+        <li>
+          <a
+            href="{% url 'search_posts' %}?page={{items.next_page_number}}&q={{request.GET.q}}"
+            class="align-middle mx-4 h-10 py-3 px-5 text-blog-dark bg-white border border-blog-dark"
+          >
+            后页
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+  <div class="w-full bg-white p-2 md:w-1/4">
+    <!-- Weather -->
+    <div class="mb-8 w-full relative">
+      <img class="w-full shadow-md" src="https://picsum.photos/id/1041/400/300" alt="Weather" />
+      <div class="absolute top-6 left-12 text-white">
+        <div class="text-xl mb-2">上海天气</div>
+        <div class="text-4xl mb-2 font-light">晴</div>
+        <div class="text-2xl mb-2">23℃</div>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="mb-8">
+      <h2 class="text-xl mb-3 border-b py-2">
+        <span class="border-b-4 border-b-primary py-2">文章分类</span>
+      </h2>
+      <ul class="mb-6">
+        {% for item in CATEGORIES %}
+        <li class="mb-2 border-b border-dotted pb-2">
+          <a class="flex justify-between items-center" href="{% url 'posts' %}?cat={{item.id}}">
+            <span>{{item.name}}</span>
+            <span class="bg-primary items-center py-1 px-2 rounded-md text-white">{{item.posts__count}}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Latest posts -->
+    <div class="mb-8">
+      <h2 class="text-xl mb-3 border-b py-2">
+        <span class="border-b-4 border-b-primary py-2">最新文章</span>
+      </h2>
+      <ul class="my-4">
+        {% for item in LATEST_POSTS %}
+        <li class="mb-2">
+          <i class="fa fa-chevron-right text-sm text-slate-300 mr-2"></i>
+          <a href="{{item.get_absolute_url}}">{{item.title}}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Chosen posts -->
+    <div class="mb-8">
+      <h2 class="text-xl mb-3 border-b py-2">
+        <span class="border-b-4 border-b-primary py-2">推荐阅读</span>
+      </h2>
+      <ul class="my-4">
+        {% for item in CHOSE_POSTS %}
+        <li class="mb-2">
+          <i class="fa fa-chevron-right text-sm text-slate-300 mr-2"></i>
+          <a href="{{item.get_absolute_url}}">{{item.title}}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <!-- Tags -->
+    <div class="mb-2">
+      <h2 class="text-xl mb-3 border-b py-2">
+        <span class="border-b-4 border-b-primary py-2">标签云集</span>
+      </h2>
+      <div class="my-4 text-xs text-white flex flex-wrap uppercase">
+        {% for tag in TAGS %}
+        <span class="bg-blog-dark p-2 m-1"><a href="{% url 'posts' %}?tag={{tag.slug}}">{{tag.name}}</a></span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</main>
+
+{% endblock content %}
