@@ -80,10 +80,19 @@ WSGI_APPLICATION = 'blog.wsgi.application'
 # https://docs.djangoproject.com/en/4.0/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+  'default': {
+      # 本地配置
+      # 'ENGINE': 'django.db.backends.sqlite3',
+      # 'NAME': BASE_DIR / 'db.sqlite3',
+
+      # 远程 MySQL 配置
+      'ENGINE': 'mysql.connector.django',
+      'NAME': 'blog',
+      'USER':'smartcong',
+      'PASSWORD':'qwe.123',
+      'HOST':'101.37.205.36',  # 替换为你的服务器 IP
+      'PORT':3306
+  }
 }
 
 
@@ -115,8 +124,10 @@ TIME_ZONE = 'Asia/Shanghai'
 
 USE_I18N = True
 
-USE_TZ = True
+# USE_TZ = True
 
+# 本地开发时建议为 True，迁移时请改为 False
+USE_TZ = False
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.0/howto/static-files/

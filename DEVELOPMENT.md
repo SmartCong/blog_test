@@ -51,6 +51,425 @@
   账号：smartcong
   密码：qwe.123
   ```
+
+## 网站部署指南
+
+### 1. 购买云服务器并重置密码
+  ```text
+  （根据实际情况操作）
+  ```
+### 2. SSH 登录云服务器
+  ```bash
+  # 登录服务器（替换为你的实际 IP）
+  ssh root@101.37.205.36
+
+  # 更新系统软件包
+  apt update && apt upgrade -y
+  ```
+### 3. 安装 MySQL 数据库
+  #### 3.1 安装 MySQL
+  ```bash
+  apt-get install mysql-server -y
+  ```
+  #### 3.2 启动并验证服务
+  ```bash
+  # 启动 MySQL 服务
+  systemctl start mysql.service
+
+  # 查看服务状态
+  systemctl status mysql.service
+  
+  # 查看端口监听状态，确认 3306 端口已启用
+  netstat -tunlp  
+  ```
+### 4. 修改 MySQL root 密码并创建专用用户
+  #### 4.1 登录 MySQL（初始无密码）
+  ```bash
+  mysql -u root -p
+  # 提示输入密码时直接按 Enter 键
+  ```
+  #### 4.2 修改 root 密码并创建用户
+  ```sql
+  -- 修改本地 root 密码为 qwe.123，并设置密码永不过期
+  ALTER USER 'root'@'localhost' identified by 'qwe.123' password expire never;
+
+  -- 创建一个名为 smartcong、密码为 qwe.123 且只能从本机登录的数据库用户
+  CREATE USER 'smartcong'@'localhost' identified by 'qwe.123' password expire never;
+
+  -- 授予 smartcong 用户所有数据库、所有表的全部操作权限
+  GRANT ALL PRIVILEGES ON *.* TO 'smartcong'@'localhost';
+
+  -- 刷新权限使生效
+  FLUSH PRIVILEGES;
+  ```
+### 5. 创建 blog 数据库
+  ```sql
+  --  创建 blog 数据库
+  CREATE DATABASE blog CHARACTER SET utf8mb4;
+  
+  -- 授予 smartcong 对 blog 数据库的所有权限
+  GRANT ALL PRIVILEGES ON blog.* TO 'smartcong'@'localhost';
+ 
+  -- 刷新权限使生效
+  FLUSH PRIVILEGES;
+
+  -- 退出
+  QUIT;
+  ```
+### 6. 开放 MySQL 远程连接（便于本地数据迁移）
+  #### 6.1 修改配置文件
+  ```bash
+  vim /etc/mysql/mysql.conf.d/mysqld.cnf
+  
+  #将 bind-address 改成了 0.0.0.0，允许所有 IP 连接数据库
+  ```
+  #### 6.2 更新用户权限
+  ```bash
+  # 登录 MySQL
+  mysql -u root -p
+  # 输入密码：qwe.123
+  ```
+  ```sql
+  -- 切换到系统数据库
+  use mysql;
+
+  -- 查看当前用户及主机
+  select host, user from user;
+
+  -- 允许所有用户从任意主机连接远程服务器的 MySQL 数据库
+  UPDATE user set host = '%';
+
+  -- 再次查看确认
+  select host, user from user;
+
+  -- 退出
+  QUIT;
+  ```
+  #### 6.3 重启 MySQL 数据库服务
+  ```bash
+  systemctl restart mysql.service
+  ```
+### 7. 迁移本地 SQLite 数据到 MySQL(在本地开发环境执行)
+  #### 7.1 调整时区配置
+  #### 编辑 src/blog/settings.py，将 USE_TZ 设置为 False
+  ```python
+  # 本地开发时建议为 True，迁移时请改为 False
+  USE_TZ = False
+  ```
+  #### 7.2 导出本地 SQLite 数据
+  ```bash
+  cd src
+  python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.Permission --indent 4 > blog_data.json 
+  ```
+  #### 7.3 安装 MySQL 连接驱动
+  ```bash
+  pip install -U mysql-connector-python
+  ```
+  #### 7.4 修改数据库配置为远程 MySQL
+  #### 编辑 src/blog/settings.py，将数据库配置切换为远程服务器信息
+  ```python
+  DATABASES = {
+    'default': {
+        # 本地配置
+        # 'ENGINE': 'django.db.backends.sqlite3',
+        # 'NAME': BASE_DIR / 'db.sqlite3',
+
+        # 远程 MySQL 配置
+        'ENGINE': 'mysql.connector.django',
+        'NAME': 'blog',
+        'USER':'smartcong',
+        'PASSWORD':'qwe.123',
+        'HOST':'101.37.205.36',  # 替换为你的服务器 IP
+        'PORT':3306
+    }
+  }
+  ```
+  #### 7.5 迁移模型结构至远程 MySQL
+  #### 执行 migrate 命令，在远程数据库中创建相应的数据表结构
+  ```bash
+  cd src
+
+  # 创建表结构
+  python manage.py migrate --verbosity=2
+  ```
+  #### 7.6 导入数据至远程 MySQL
+  #### 将之前导出的 blog_data.json 数据载入远程 MySQL 数据库
+  ```bash
+  cd src
+
+  # 导入数据
+  python manage.py loaddata blog_data.json --verbosity 2
+  ```
+  #### 7.7 启动服务验证数据迁移
+  ```bash
+  # 运行开发服务器，此时网站数据来源于远程服务器的数据库，访问 http://localhost:8000 验证数据是否完整迁移
+
+  python manage.py runserver 
+  ```
+### 8. 导出 Python 项目清单(在本地开发环境执行)
+  ```bash
+  cd blog_project
+  pip freeze > requirements.txt
+  ```
+### 9. 通过 SFTP 上传本地项目文件到服务器
+  #### 9.1 准备上传文件
+  ```text
+  在本地创建 upload 文件夹，放入 blog_projects 中的以下内容：
+  1.src 目录（删除 src/static/node_modules 以减小体积）
+  2.requirements.txt
+  ```
+  #### 9.2 使用 VSCode SFTP 上传
+  #### VSCode 安装 SFTP 插件，配置 sftp.json，右键选择 Upload File 上传 src 和 requirements.txt
+  ```javascript
+  {
+    "name": "Aliyun",
+    "host": "101.37.205.36",
+    "protocol": "sftp",
+    "port": 22,
+    "username": "root",
+    "remotePath": "/projects/",
+    "uploadOnSave": true,
+    "useTempFile": false,
+    "openSsh": false
+  }
+  ```
+ #### 9.3 在远程服务器端创建项目目录和虚拟环境
+  ```bash
+  # 创建项目主目录
+  mkdir /projects
+  cd /projects
+
+  # 创建虚拟环境
+  apt install python3-venv -y
+  python3 -m venv venv
+  source venv/bin/activate
+
+  # 安装项目依赖
+  pip install -r requirements.txt
+  ```
+### 10. Web Server 开发环境配置
+  #### 10.1 VSCode Remote-SSH 连接服务器，重命名项目目录
+  ```bash
+  cd /projects
+
+  # 重命名项目目录
+  mv src blog  
+  ```
+  #### 10.2 修改 Django 配置
+  #### 编辑 blog/blog/settings.py
+  ```python
+  ALLOWED_HOSTS = [
+    'localhost',
+    '101.37.205.36', # 替换为你的服务器 IP
+  ]
+  ```
+  #### 10.3 在虚拟环境中安装并测试 uWSGI
+  ```bash
+  # 安装 uWSGI
+  pip install uwsgi
+
+  # 在云服务器控制台的安全组中开放 8000 端口
+  # 测试运行（访问 http://101.37.205.36:8000 验证）
+  uwsgi --http :8000 --wsgi-file blog/wsgi.py --master
+  ```
+### 11. 开启生产模式
+  #### 11.1 创建静态资源收集目录
+  ```bash
+  # Django 项目目录下
+  cd /projects/blog  
+  mkdir assets
+  ```
+  #### 11.2 编辑 blog/blog/settings.py
+  ```python
+  ...
+
+  # DEBUG = True
+
+  # 当 DEBUG=False 时，Django 完全关闭了内置的静态文件处理视图
+  DEBUG = False
+
+  ...
+
+  # 开发环境配置（本地开发）
+  if DEBUG:
+      # Django 查找静态资源的顺序是：优先从 INSTALLED_APPS 中各个应用的 static/ 目录查找，找不到再去 STATICFILES_DIRS 指定的目录查找
+      STATIC_URL = 'static/'  # 静态文件 URL（所有环境都需要！）
+      STATICFILES_DIRS = [ BASE_DIR / "static" ]
+  else:
+      # 生产环境配置（服务器上）
+      STATIC_URL = 'static/'  # 静态文件 URL（所有环境都需要！）
+      # 生产环境下 Django 不处理静态文件，由 Nginx 等服务器从 STATIC_ROOT（collectstatic 收集的目标目录）读取返回
+      STATICFILES_DIRS = [ BASE_DIR / "static" ]  # 除了注册的 app 下的 static 的额外来源
+      STATIC_ROOT = BASE_DIR / 'assets'  # 最终发布后的静态资源目录，通过 collectstatic 指令收集复制到当前目录
+  ```
+  #### 11.3 收集静态资源
+  ```python
+  cd /projects/blog
+  python manage.py collectstatic
+  ```
+### 12. uWSGI + Nginx 部署
+  #### 12.1 安装 Nginx
+  #### 在云服务器控制台的安全组中开放 80 端口
+  ```bash
+  apt install python3-dev libpq-dev curl nginx -y
+  systemctl status nginx.service
+  ```
+  #### 12.3 修改 Nginx 配置
+  #### 修改 /etc/nginx/nginx.conf（将 user 修改为 root）
+  ```bash
+  vim /etc/nginx/nginx.conf
+  ```
+  ```nginx
+  ...
+  user root;
+  ...
+  ```
+  #### 12.4 创建 uwsgi_params 和 uwsgi.ini
+  ```bash
+  cd /projects/blog
+  touch uwsgi_params
+  touch uwsgi.ini
+  vim uwsgi_params
+  vim uwsgi.ini
+  ```
+  #### uwsgi_params：是 Nginx 用来将 HTTP 请求信息（如IP、URL）翻译成 uWSGI 协议参数的规则模板，通过 include 指令引入 Nginx 配置中
+  ```text
+  uwsgi_param QUERY_STRING           $query_string;
+  uwsgi_param REQUEST_METHOD         $request_method;
+  uwsgi_param CONTENT_TYPE           $content_type;
+  uwsgi_param CONTENT_LENGTH         $content_length;
+
+  uwsgi_param REQUEST_URI            $request_uri;
+  uwsgi_param PATH_INFO              $document_uri;
+  uwsgi_param DOCUMENT_ROOT          $document_root;
+  uwsgi_param SERVER_PROTOCOL        $server_protocol;
+  uwsgi_param REQUEST_SCHEME         $scheme;
+  uwsgi_param HTTPS                  $https if_not_empty; 
+
+  uwsgi_param REMOTE_ADDR            $remote_addr;
+  uwsgi_param REMOTE_PORT            $remote_port;
+  uwsgi_param SERVER_PORT            $server_port;
+  uwsgi_param SERVER_NAME            $server_name;
+  ```
+  #### uwsgi.ini：是 uWSGI 应用服务器的启动配置文件，通过 uwsgi --ini uwsgi.ini 命令启动服务
+  ```text
+  [uwsgi]
+  chdir           = /projects/blog
+  module          = blog.wsgi:application
+  home            = /projects/venv
+
+  master          = true
+  processes       = 10
+  socket          = /projects/blog/blog.sock
+  chmod-socket    = 666
+
+  vacuum          = true
+  daemonize       = /projects/blog/blog.log
+  ```
+  #### 12.5 配置 Nginx 站点
+  ```bash
+  touch /etc/nginx/sites-available/blog.conf
+  vim /etc/nginx/sites-available/blog.conf
+  ```
+  #### blog.conf：
+  ```nginx
+  upstream django {
+      server unix:///projects/blog/blog.sock;
+  }
+
+  server {
+      listen 80;
+      server_name 101.37.205.36;
+      charset utf-8;
+
+      client_max_body_size 75M;
+
+      # 静态文件
+      location /static {
+          alias /projects/blog/assets;
+      }
+
+      # 媒体文件
+      location /media {
+          alias /projects/blog/media;
+      }
+
+      # 动态请求转发给 uWSGI
+      location / {
+          uwsgi_pass django;
+          include /projects/blog/uwsgi_params;
+      }
+  }
+  ```
+  #### 12.6 创建软链接并重启 Nginx
+  ```bash
+  # 删除默认配置（重要！）
+  rm -f /etc/nginx/sites-enabled/default
+
+  # 创建软链接
+  ln -s /etc/nginx/sites-available/blog.conf /etc/nginx/sites-enabled/
+
+  # 测试配置
+  nginx -t
+
+  # 重启 Nginx
+  systemctl restart nginx.service
+  systemctl status nginx.service
+  ```
+  #### 12.7 通过 uWSGI 启动 Django 项目
+  ```bash
+  cd /projects/blog
+  source /projects/venv/bin/activate
+
+  # 运行成功以后访问 http://101.37.205.36，即可查看已部署的网站
+  uwsgi --ini uwsgi.ini
+  ```
+  #### 12.8  重启 uWSGI 服务（代码更新后）
+  ```bash
+  # 停止 uWSGI
+  pkill -f uwsgi
+  ```
+  ```bash
+  # 重新启动
+  cd /projects/blog
+  source /projects/venv/bin/activate
+  uwsgi --ini uwsgi.ini
+  ```
+### 13. 修改天气模块图片链接 
+  #### 13.1 准备图片
+  #### 放一张 400×300 的图片到 /projects/blog/assets/img/（例如 sea.png）
+  ```bash
+  mkdir -p /projects/blog/assets/img
+  # 使用 SFTP 上传图片到该目录
+  ```
+  #### 13.2 编辑模板
+  #### 编辑 blog/templates/details.html
+  ```html
+  <!-- Weather -->
+  <div class="mb-8 w-full relative">
+    <img class="w-full shadow-md" src="{% static 'images/sea.png' %}" alt="Weather" />
+    <div class="absolute top-6 left-12 text-white">
+      <div class="text-xl mb-2">{{ city }} 天气</div>
+      <div class="text-4xl mb-2 font-light">{{ text }}</div>
+      <div class="text-2xl mb-2">{{ temperature }}℃</div>
+    </div>
+  </div>
+  ```
+  #### 13.3 重新收集静态资源
+  ```bash
+  cd /projects/blog
+  python manage.py collectstatic
+  ```
+  #### 13.4 重启服务
+  ```bash
+  pkill -f uwsgi
+  cd /projects/blog
+  source /projects/venv/bin/activate
+
+  # 运行成功以后访问 http://101.37.205.36，即可查看已部署的网站
+  uwsgi --ini uwsgi.ini
+  ```
+
 # Django + Tailwind CSS 开发步骤记录
 
 ## 1. 环境搭建与项目初始化
@@ -2622,6 +3041,6 @@
   #### 将 Django 项目中的数据库数据导出为 JSON 格式的固定数据
   ```bash 
   cd src
-  python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.Permission --indent 4   > blog_data.json 
+  python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.Permission --indent 4 > blog_data.json 
   ```
 
